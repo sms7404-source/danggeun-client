@@ -1,0 +1,9 @@
+{
+  "name": "당근마켓",
+  "short_name": "당근마켓",
+  "description": "내 근처에서 중고거래, 당근마켓",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#F97316"
+}

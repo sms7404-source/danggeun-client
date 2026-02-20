@@ -6,7 +6,9 @@ import { formatPrice } from '../utils/formatPrice';
 import { formatTime } from '../utils/formatTime';
 import ReviewModal from '../components/review/ReviewModal';
 import ReportModal from '../components/report/ReportModal';
+import PriceOfferModal from '../components/offer/PriceOfferModal';
 import { useUIStore } from '../stores/uiStore';
+import ErrorState from '../components/ui/ErrorState';
 
 interface ProductImage {
   id: number;
@@ -53,6 +55,9 @@ export default function ProductDetailPage() {
   const [showMenu, setShowMenu] = useState(false);
   const [showStatusMenu, setShowStatusMenu] = useState(false);
 
+  const [error, setError] = useState(false);
+  const [imageErrors, setImageErrors] = useState<Set<number>>(new Set());
+
   // 찜 상태
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
@@ -62,6 +67,8 @@ export default function ProductDetailPage() {
   const [showReviewModal, setShowReviewModal] = useState(false);
   // 신고 모달
   const [showReportModal, setShowReportModal] = useState(false);
+  // 가격 제안 모달
+  const [showOfferModal, setShowOfferModal] = useState(false);
   const addToast = useUIStore((s) => s.addToast);
 
   const isOwner = profile && product && profile.id === product.sellerId;
@@ -77,12 +84,13 @@ export default function ProductDetailPage() {
   useEffect(() => {
     if (!id) return;
     setLoading(true);
+    setError(false);
     api.get<ProductDetail>(`/products/${id}`)
       .then(({ data }) => {
         setProduct(data);
         setLikeCount(data.likeCount);
       })
-      .catch(() => navigate('/'))
+      .catch(() => setError(true))
       .finally(() => setLoading(false));
   }, [id, navigate]);
 
@@ -186,6 +194,25 @@ export default function ProductDetailPage() {
     );
   }
 
+  if (error) {
+    return (
+      <ErrorState
+        message="상품을 찾을 수 없어요."
+        onRetry={() => {
+          setLoading(true);
+          setError(false);
+          api.get<ProductDetail>(`/products/${id}`)
+            .then(({ data }) => {
+              setProduct(data);
+              setLikeCount(data.likeCount);
+            })
+            .catch(() => setError(true))
+            .finally(() => setLoading(false));
+        }}
+      />
+    );
+  }
+
   if (!product) return null;
 
   const statusLabel: Record<string, string> = {
@@ -204,11 +231,19 @@ export default function ProductDetailPage() {
       {product.images.length > 0 ? (
         <div className="relative bg-gray-100">
           <div className="aspect-square overflow-hidden">
-            <img
-              src={product.images[currentImageIndex].imageUrl}
-              alt={product.title}
-              className="w-full h-full object-cover"
-            />
+            {imageErrors.has(currentImageIndex) ? (
+              <div className="w-full h-full flex items-center justify-center text-gray-300 text-5xl bg-gray-100">
+                📷
+              </div>
+            ) : (
+              <img
+                src={product.images[currentImageIndex].imageUrl}
+                alt={product.title}
+                className="w-full h-full object-cover"
+                loading={currentImageIndex === 0 ? 'eager' : 'lazy'}
+                onError={() => setImageErrors(prev => new Set(prev).add(currentImageIndex))}
+              />
+            )}
           </div>
           {/* 화살표 */}
           {product.images.length > 1 && (
@@ -420,20 +455,33 @@ export default function ProductDetailPage() {
             </button>
           )}
           {!isOwner && product.status !== 'SOLD' && (
-            <button
-              onClick={async () => {
-                if (!isAuthenticated) { navigate('/login'); return; }
-                try {
-                  const { data } = await api.post('/chats', { productId: product.id });
-                  navigate(`/chats/${data.id}`);
-                } catch (err: any) {
-                  alert(err.response?.data?.error || '채팅방 생성에 실패했습니다.');
-                }
-              }}
-              className="px-5 py-2.5 bg-orange-500 text-white text-sm font-medium rounded-lg hover:bg-orange-600"
-            >
-              채팅하기
-            </button>
+            <>
+              {product.allowOffer && !product.isFree && product.status === 'SALE' && (
+                <button
+                  onClick={() => {
+                    if (!isAuthenticated) { navigate('/login'); return; }
+                    setShowOfferModal(true);
+                  }}
+                  className="px-4 py-2.5 border border-orange-500 text-orange-500 text-sm font-medium rounded-lg hover:bg-orange-50"
+                >
+                  가격 제안
+                </button>
+              )}
+              <button
+                onClick={async () => {
+                  if (!isAuthenticated) { navigate('/login'); return; }
+                  try {
+                    const { data } = await api.post('/chats', { productId: product.id });
+                    navigate(`/chats/${data.id}`);
+                  } catch (err: any) {
+                    alert(err.response?.data?.error || '채팅방 생성에 실패했습니다.');
+                  }
+                }}
+                className="px-5 py-2.5 bg-orange-500 text-white text-sm font-medium rounded-lg hover:bg-orange-600"
+              >
+                채팅하기
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -444,6 +492,15 @@ export default function ProductDetailPage() {
         onClose={() => setShowReportModal(false)}
         targetType="PRODUCT"
         targetId={String(product.id)}
+      />
+
+      {/* 가격 제안 모달 */}
+      <PriceOfferModal
+        isOpen={showOfferModal}
+        onClose={() => setShowOfferModal(false)}
+        productId={product.id}
+        productPrice={product.price}
+        productTitle={product.title}
       />
 
       {/* 후기 모달 */}

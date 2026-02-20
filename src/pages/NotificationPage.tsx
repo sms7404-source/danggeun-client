@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import { formatTime } from '../utils/formatTime';
+import { NotificationSkeleton } from '../components/ui/Skeleton';
+import ErrorState from '../components/ui/ErrorState';
 
 interface NotificationItem {
   id: number;
@@ -17,13 +19,18 @@ export default function NotificationPage() {
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
-  useEffect(() => {
+  const fetchNotifications = () => {
+    setLoading(true);
+    setError(false);
     api.get<NotificationItem[]>('/notifications')
       .then(({ data }) => setNotifications(data))
-      .catch(() => {})
+      .catch(() => setError(true))
       .finally(() => setLoading(false));
-  }, []);
+  };
+
+  useEffect(() => { fetchNotifications(); }, []);
 
   const handleReadAll = async () => {
     try {
@@ -61,11 +68,16 @@ export default function NotificationPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-gray-400 text-sm">불러오는 중...</div>
+      <div>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-bold text-gray-800">알림</h2>
+        </div>
+        <NotificationSkeleton />
       </div>
     );
   }
+
+  if (error) return <ErrorState message="알림을 불러오지 못했어요." onRetry={fetchNotifications} />;
 
   return (
     <div>

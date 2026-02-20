@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../lib/api';
 import { formatTime } from '../utils/formatTime';
+import { ChatListSkeleton } from '../components/ui/Skeleton';
+import ErrorState from '../components/ui/ErrorState';
 
 interface ChatRoom {
   id: number;
@@ -21,21 +23,21 @@ interface ChatRoom {
 export default function ChatListPage() {
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
-  useEffect(() => {
+  const fetchChats = () => {
+    setLoading(true);
+    setError(false);
     api.get<ChatRoom[]>('/chats')
       .then(({ data }) => setRooms(data))
-      .catch(() => {})
+      .catch(() => setError(true))
       .finally(() => setLoading(false));
-  }, []);
+  };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-gray-400 text-sm">불러오는 중...</div>
-      </div>
-    );
-  }
+  useEffect(() => { fetchChats(); }, []);
+
+  if (loading) return <ChatListSkeleton />;
+  if (error) return <ErrorState message="채팅 목록을 불러오지 못했어요." onRetry={fetchChats} />;
 
   if (rooms.length === 0) {
     return (

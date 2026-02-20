@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatPrice } from '../../utils/formatPrice';
 import { formatTime } from '../../utils/formatTime';
@@ -25,17 +26,20 @@ export default function ProductCard({
   bumpedAt,
   likeCount,
 }: ProductCardProps) {
+  const [imgError, setImgError] = useState(false);
+
   return (
     <Link to={`/products/${id}`} className="block">
       <div className="flex gap-4 py-4 border-b border-gray-100">
         {/* 썸네일 */}
         <div className="w-28 h-28 flex-shrink-0 rounded-xl overflow-hidden bg-gray-100">
-          {thumbnailUrl ? (
+          {thumbnailUrl && !imgError ? (
             <img
               src={thumbnailUrl}
               alt={title}
               className="w-full h-full object-cover"
               loading="lazy"
+              onError={() => setImgError(true)}
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-gray-300 text-3xl">

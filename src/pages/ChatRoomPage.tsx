@@ -5,6 +5,8 @@ import { useAuth } from '../hooks/useAuth';
 import { useAuthStore } from '../stores/authStore';
 import { getSocket } from '../lib/socket';
 import { formatPrice } from '../utils/formatPrice';
+import PriceOfferBubble from '../components/offer/PriceOfferBubble';
+import { useUIStore } from '../stores/uiStore';
 
 interface Message {
   id: number;
@@ -56,6 +58,7 @@ export default function ChatRoomPage() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
 
+  const addToast = useUIStore((s) => s.addToast);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -133,6 +136,29 @@ export default function ChatRoomPage() {
       inputRef.current?.focus();
     }
   };
+
+  // 가격 제안 수락
+  const handleOfferAccept = async (offerId: number) => {
+    try {
+      await api.patch(`/offers/${offerId}/accept`);
+      addToast('가격 제안을 수락했어요!', 'success');
+    } catch (err: any) {
+      addToast(err.response?.data?.error || '수락에 실패했습니다.', 'error');
+    }
+  };
+
+  // 가격 제안 거절
+  const handleOfferReject = async (offerId: number) => {
+    try {
+      await api.patch(`/offers/${offerId}/reject`);
+      addToast('가격 제안을 거절했어요.');
+    } catch (err: any) {
+      addToast(err.response?.data?.error || '거절에 실패했습니다.', 'error');
+    }
+  };
+
+  // 현재 유저가 판매자인지 확인
+  const isSeller = roomData ? roomData.room.sellerId === profile?.id : false;
 
   if (loading) {
     return (
@@ -232,22 +258,33 @@ export default function ChatRoomPage() {
               )}
 
               {/* 메시지 버블 */}
-              <div className={`flex mb-1 ${isMine ? 'justify-end' : 'justify-start'}`}>
-                <div className={`flex items-end gap-1 max-w-[75%] ${isMine ? 'flex-row-reverse' : 'flex-row'}`}>
-                  <div
-                    className={`px-3 py-2 rounded-2xl text-sm break-words ${
-                      isMine
-                        ? 'bg-orange-500 text-white rounded-br-md'
-                        : 'bg-gray-100 text-gray-900 rounded-bl-md'
-                    }`}
-                  >
-                    {msg.content}
+              {msg.type === 'PRICE_OFFER' || msg.type === 'PRICE_RESULT' ? (
+                <PriceOfferBubble
+                  message={msg}
+                  isMine={isMine}
+                  isSeller={isSeller}
+                  onAccept={handleOfferAccept}
+                  onReject={handleOfferReject}
+                  formatTime={formatMessageTime}
+                />
+              ) : (
+                <div className={`flex mb-1 ${isMine ? 'justify-end' : 'justify-start'}`}>
+                  <div className={`flex items-end gap-1 max-w-[75%] ${isMine ? 'flex-row-reverse' : 'flex-row'}`}>
+                    <div
+                      className={`px-3 py-2 rounded-2xl text-sm break-words ${
+                        isMine
+                          ? 'bg-orange-500 text-white rounded-br-md'
+                          : 'bg-gray-100 text-gray-900 rounded-bl-md'
+                      }`}
+                    >
+                      {msg.content}
+                    </div>
+                    <span className="text-[10px] text-gray-400 flex-shrink-0">
+                      {formatMessageTime(msg.createdAt)}
+                    </span>
                   </div>
-                  <span className="text-[10px] text-gray-400 flex-shrink-0">
-                    {formatMessageTime(msg.createdAt)}
-                  </span>
                 </div>
-              </div>
+              )}
             </div>
           );
         })}

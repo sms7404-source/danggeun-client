@@ -3,6 +3,7 @@ import api from '../lib/api';
 import { useRegionStore } from '../stores/regionStore';
 import ProductCard from '../components/product/ProductCard';
 import { ProductListSkeleton } from '../components/ui/Skeleton';
+import ErrorState from '../components/ui/ErrorState';
 
 interface ProductItem {
   id: number;
@@ -22,6 +23,7 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [onlySale, setOnlySale] = useState(false);
+  const [error, setError] = useState(false);
   const { currentRegion } = useRegionStore();
   const observerRef = useRef<HTMLDivElement>(null);
 
@@ -42,12 +44,14 @@ export default function HomePage() {
       setNextCursor(data.nextCursor);
     } catch (err) {
       console.error('상품 목록 조회 오류:', err);
+      if (!cursor) setError(true);
     }
   }, [currentRegion?.id, onlySale]);
 
   // 초기 로드
   useEffect(() => {
     setLoading(true);
+    setError(false);
     fetchProducts().finally(() => setLoading(false));
   }, [fetchProducts]);
 
@@ -89,6 +93,18 @@ export default function HomePage() {
 
       {/* 로딩 스켈레톤 */}
       {loading && <ProductListSkeleton count={5} />}
+
+      {/* 에러 상태 */}
+      {!loading && error && (
+        <ErrorState
+          message="상품 목록을 불러오지 못했어요."
+          onRetry={() => {
+            setLoading(true);
+            setError(false);
+            fetchProducts().finally(() => setLoading(false));
+          }}
+        />
+      )}
 
       {/* 상품 목록 */}
       {!loading && products.length > 0 && (

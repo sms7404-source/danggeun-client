@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../lib/api';
 import ProductCard from '../components/product/ProductCard';
+import { ProductListSkeleton } from '../components/ui/Skeleton';
 import type { Category } from '../types';
 
 interface ProductItem {
@@ -198,11 +199,7 @@ export default function SearchPage() {
       )}
 
       {/* 로딩 */}
-      {loading && (
-        <div className="flex items-center justify-center min-h-[40vh]">
-          <div className="text-gray-400 text-sm">검색 중...</div>
-        </div>
-      )}
+      {loading && <ProductListSkeleton count={4} />}
 
       {/* 검색 결과 */}
       {!loading && searched && products.length > 0 && (

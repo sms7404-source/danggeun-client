@@ -19,6 +19,19 @@ export interface Category {
   sortOrder: number;
 }
 
+export interface PriceOffer {
+  id: number;
+  productId: number;
+  buyerId: string;
+  sellerId: string;
+  chatRoomId: number;
+  messageId: number | null;
+  offerPrice: number;
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
+  createdAt: string;
+  respondedAt: string | null;
+}
+
 export interface Product {
   id: number;
   sellerId: string;

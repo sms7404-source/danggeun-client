@@ -1,25 +1,38 @@
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-dom';
 import { useAuth, useAuthInit } from './hooks/useAuth';
 import { useRegionStore } from './stores/regionStore';
-import HomePage from './pages/HomePage';
-import LoginPage from './pages/LoginPage';
-import SignupPage from './pages/SignupPage';
-import RegionPage from './pages/RegionPage';
-import ProductNewPage from './pages/ProductNewPage';
-import ProductDetailPage from './pages/ProductDetailPage';
-import SearchPage from './pages/SearchPage';
-import ChatListPage from './pages/ChatListPage';
-import ChatRoomPage from './pages/ChatRoomPage';
-import ProfilePage from './pages/ProfilePage';
-import ProfileEditPage from './pages/ProfileEditPage';
-import ProductEditPage from './pages/ProductEditPage';
-import UserProfilePage from './pages/UserProfilePage';
-import NotificationPage from './pages/NotificationPage';
-import KeywordAlertPage from './pages/KeywordAlertPage';
-import BlockListPage from './pages/BlockListPage';
-import NotFoundPage from './pages/NotFoundPage';
 import ToastContainer from './components/ui/Toast';
 import ProtectedRoute from './components/layout/ProtectedRoute';
+import ErrorBoundary from './components/ui/ErrorBoundary';
+import { startKeepAlive } from './lib/keepAlive';
+
+// Code Splitting
+const HomePage = lazy(() => import('./pages/HomePage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const SignupPage = lazy(() => import('./pages/SignupPage'));
+const RegionPage = lazy(() => import('./pages/RegionPage'));
+const ProductNewPage = lazy(() => import('./pages/ProductNewPage'));
+const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'));
+const SearchPage = lazy(() => import('./pages/SearchPage'));
+const ChatListPage = lazy(() => import('./pages/ChatListPage'));
+const ChatRoomPage = lazy(() => import('./pages/ChatRoomPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const ProfileEditPage = lazy(() => import('./pages/ProfileEditPage'));
+const ProductEditPage = lazy(() => import('./pages/ProductEditPage'));
+const UserProfilePage = lazy(() => import('./pages/UserProfilePage'));
+const NotificationPage = lazy(() => import('./pages/NotificationPage'));
+const KeywordAlertPage = lazy(() => import('./pages/KeywordAlertPage'));
+const BlockListPage = lazy(() => import('./pages/BlockListPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+
+function PageLoading() {
+  return (
+    <div className="flex items-center justify-center min-h-[60vh]">
+      <div className="animate-pulse text-gray-400 text-sm">로딩 중...</div>
+    </div>
+  );
+}
 
 function Header() {
   const { isAuthenticated, profile, signOut, isLoading } = useAuth();
@@ -150,6 +163,10 @@ function RegionGuard() {
 function App() {
   useAuthInit();
 
+  useEffect(() => {
+    startKeepAlive();
+  }, []);
+
   return (
     <BrowserRouter>
       <div className="min-h-screen bg-white">
@@ -157,7 +174,9 @@ function App() {
         <RegionGuard />
         <ToastContainer />
         <main className="max-w-screen-lg mx-auto px-4 py-4 pb-20">
-          <Routes>
+          <ErrorBoundary>
+            <Suspense fallback={<PageLoading />}>
+              <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
@@ -215,7 +234,9 @@ function App() {
             } />
             <Route path="/users/:id" element={<UserProfilePage />} />
             <Route path="*" element={<NotFoundPage />} />
-          </Routes>
+              </Routes>
+            </Suspense>
+          </ErrorBoundary>
         </main>
         <WriteButton />
         <BottomNav />

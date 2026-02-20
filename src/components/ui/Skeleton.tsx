@@ -42,6 +42,24 @@ export function ChatListSkeleton({ count = 4 }: { count?: number }) {
   );
 }
 
+// 알림 목록 스켈레톤
+export function NotificationSkeleton({ count = 5 }: { count?: number }) {
+  return (
+    <div>
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="flex items-start gap-3 px-3 py-3 border-b border-gray-100 animate-pulse">
+          <div className="w-6 h-6 rounded bg-gray-200 flex-shrink-0 mt-0.5" />
+          <div className="flex-1 space-y-2">
+            <div className="h-4 bg-gray-200 rounded w-2/3" />
+            <div className="h-3 bg-gray-200 rounded w-full" />
+            <div className="h-2 bg-gray-200 rounded w-1/4" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // 프로필 스켈레톤
 export function ProfileSkeleton() {
   return (
